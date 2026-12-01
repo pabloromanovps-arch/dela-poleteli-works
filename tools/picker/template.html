@@ -318,8 +318,8 @@ const inl=document.getElementById('catalog-data');
   try{
     db=window.claude?.use?await window.claude.use('db'):null;
     if(!db){
-      clearTimeout(t);applyDoc(lsGet());$('send').disabled=false;$('send').textContent='Скачать и отправить';
-      $('st').textContent='Локальный режим: отметки сохраняются в этом браузере, итог — кнопкой «Скачать выбор».';return;
+      clearTimeout(t);applyDoc(lsGet());$('send').disabled=false;$('send').textContent=GH?'Отправить':'Скачать и отправить';
+      $('st').textContent=GH?'Отметки сохраняются в этом браузере. «Отправить» — собрать презентацию из отмеченных «да».':'Локальный режим: отметки сохраняются в этом браузере, итог — кнопкой «Скачать выбор».';return;
     }
     docRef=db.doc('selection/main');
     try{db.collection('requests').orderBy('createdAt','desc').limit(30).onSnapshot(s=>renderReqs(s.docs),()=>{})}catch(e){}
