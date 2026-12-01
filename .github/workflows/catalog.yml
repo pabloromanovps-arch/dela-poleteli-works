@@ -18,7 +18,7 @@ jobs:
         with: {python-version: "3.12"}
       - run: pip install -q pyyaml pillow
       - name: Сборка страницы
-        env: {BOOMSTREAM_API_KEY: "${{ secrets.BOOMSTREAM_API_KEY }}"}
+        env: {BOOMSTREAM_API_KEY: "${{ secrets.BOOMSTREAM_API_KEY || secrets.BOOMSTREAM }}"}
         run: >
           python tools/picker/build_picker.py --out _site --github-repo "${{ github.repository }}" --exclude-folders "реф"
           --title "Работы студии «Дела полетели»"

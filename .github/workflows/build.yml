@@ -31,7 +31,7 @@ jobs:
           PY
       - name: Сборка
         env:
-          BOOMSTREAM_API_KEY: ${{ secrets.BOOMSTREAM_API_KEY }}
+          BOOMSTREAM_API_KEY: ${{ secrets.BOOMSTREAM_API_KEY || secrets.BOOMSTREAM }}
           PRICING_YAML: ${{ secrets.PRICING_YAML }}
         run: python tools/portfolio/build_request.py request.json --out out | tee result.json
       - name: Публикация в Releases

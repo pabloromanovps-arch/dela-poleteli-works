@@ -20,8 +20,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 API = "https://boomstream.com/api/"
 
 
+def api_key():
+    """Ключ из окружения; терпим вставку вида «BOOMSTREAM_API_KEY=ключ» и пробелы/кавычки."""
+    k = (os.environ.get("BOOMSTREAM_API_KEY") or "").strip().strip('"').strip("'")
+    if "=" in k:
+        k = k.split("=", 1)[1].strip().strip('"').strip("'")
+    return k
+
+
 def call(path, **params):
-    params.update(apikey=os.environ["BOOMSTREAM_API_KEY"], format="json")
+    params.update(apikey=api_key(), format="json")
     url = API + path + "?" + urllib.parse.urlencode(params)
     for attempt in range(4):
         try:
@@ -178,8 +186,8 @@ def main():
     ap.add_argument("--exclude-folders", help="регэксп папок Boomstream, которые не показывать (например «реф»)")
     a = ap.parse_args()
 
-    if not os.environ.get("BOOMSTREAM_API_KEY"):
-        sys.exit("Нет переменной BOOMSTREAM_API_KEY")
+    if not api_key():
+        sys.exit("Нет переменной BOOMSTREAM_API_KEY (в GitHub — секрет BOOMSTREAM_API_KEY или BOOMSTREAM)")
     os.makedirs(os.path.join(a.out, "posters"), exist_ok=True)
 
     rows = walk()
