@@ -81,9 +81,12 @@ def build_request(req, out_root):
         a = r["w"] / r["h"] if r.get("h") else 1.78
         return "reels" if a < 0.9 else "strips" if a > 2.2 else "wall"
 
+    n_vert = sum(1 for c in codes if kind(c) == "reels")
     groups, order = {}, []
     for c in codes:
         k = kind(c)
+        if k == "reels" and n_vert < 3:  # 1–2 вертикальных — в общую сетку, а не пустой страницей
+            k = "wall"
         if k not in groups:
             order.append(k); groups[k] = []
         groups[k].append(c)
