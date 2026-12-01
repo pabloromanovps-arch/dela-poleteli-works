@@ -63,12 +63,20 @@ def poster(row, out_dir):
     dst = os.path.join(out_dir, "posters", row["c"] + ".jpg")
     if os.path.exists(dst) or not row.get("poster"):
         return
+    from PIL import Image  # без ffmpeg: превью 320×180 с полями
     raw = dst + ".raw"
-    urllib.request.urlretrieve(row["poster"], raw)
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", raw, "-vf",
-                    "scale=320:180:force_original_aspect_ratio=decrease,pad=320:180:(ow-iw)/2:(oh-ih)/2:color=0x111111",
-                    "-q:v", "4", dst], check=True)
-    os.remove(raw)
+    try:
+        urllib.request.urlretrieve(row["poster"], raw)
+        im = Image.open(raw).convert("RGB")
+        im.thumbnail((320, 180), Image.LANCZOS)
+        out = Image.new("RGB", (320, 180), (17, 17, 17))
+        out.paste(im, ((320 - im.width) // 2, (180 - im.height) // 2))
+        out.save(dst, "JPEG", quality=82)
+    except Exception as e:
+        print(f"постер {row['c']} пропущен: {e}")
+    finally:
+        if os.path.exists(raw):
+            os.remove(raw)
 
 
 THUMB_W, THUMB_H = 240, 135
@@ -90,7 +98,11 @@ def fetch_shot(row, idx, dst, width=1600):
         return False
     raw = dst + ".raw"
     urllib.request.urlretrieve(shots[idx], raw)
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", raw, "-vf", f"scale='min({width},iw)':-2", "-q:v", "2", dst], check=True)
+    from PIL import Image
+    im = Image.open(raw).convert("RGB")
+    if im.width > width:
+        im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+    im.save(dst, "JPEG", quality=90)
     os.remove(raw)
     return True
 
