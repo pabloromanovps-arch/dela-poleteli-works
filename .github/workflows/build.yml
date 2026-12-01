@@ -40,7 +40,9 @@ jobs:
           PDF=$(python -c "import json;print(json.load(open('result.json'))['pdf'])")
           PPTX=$(python -c "import json;print(json.load(open('result.json'))['pptx'])")
           PACK=$(python -c "import json;print(json.load(open('result.json'))['pack'])")
-          gh release create "kp-$ISSUE" "$PDF" "$PPTX" "$PACK" --title "$NAME" --notes "Собрано по заявке #$ISSUE. PDF — для клиента, PPTX — редактировать, zip «для ИИ» — оформить под стиль клиента (бриф внутри)."
+          # GitHub не принимает кириллицу в именах файлов релиза → латинские имена
+          cp "$PDF" "kp-$ISSUE.pdf"; cp "$PPTX" "kp-$ISSUE.pptx"; cp "$PACK" "kp-${ISSUE}_dlya_II.zip"
+          gh release create "kp-$ISSUE" "kp-$ISSUE.pdf" "kp-$ISSUE.pptx" "kp-${ISSUE}_dlya_II.zip" --title "$NAME" --notes "Собрано по заявке #$ISSUE. PDF — для клиента, PPTX — редактировать, zip «для ИИ» — оформить под стиль клиента (бриф внутри)."
           URL=$(gh release view "kp-$ISSUE" --json url -q .url)
           gh issue comment "$ISSUE" --body "Готово: $URL (PDF, PPTX и пакет для ИИ). Ссылки появятся и на сайте в «Моих презентациях»."
           gh issue close "$ISSUE"
