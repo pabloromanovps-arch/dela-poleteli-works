@@ -1,0 +1,29 @@
+# Сайт отбора: раз в день и по кнопке читает Boomstream и публикует страницу в GitHub Pages.
+# Секрет: BOOMSTREAM_API_KEY. Настройки → Pages → Source: GitHub Actions.
+name: Сайт из Boomstream
+on:
+  schedule: [{cron: "17 2 * * *"}]   # 05:17 по Москве
+  workflow_dispatch:
+  push: {branches: [main]}
+permissions: {contents: read, pages: write, id-token: write}
+concurrency: {group: pages, cancel-in-progress: true}
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    environment: {name: github-pages, url: "${{ steps.deploy.outputs.page_url }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q pyyaml pillow
+      - name: Сборка страницы
+        env: {BOOMSTREAM_API_KEY: "${{ secrets.BOOMSTREAM_API_KEY }}"}
+        run: >
+          python tools/picker/build_picker.py --out _site --github-repo "${{ github.repository }}" --exclude-folders "реф"
+          --title "Работы студии «Дела полетели»"
+          --lead "Нажмите на кадр, чтобы посмотреть ролик. Отметьте «да» у работ для презентации, кнопкой «Кадр» выберите обложку и нажмите «Отправить»."
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: _site}
+      - id: deploy
+        uses: actions/deploy-pages@v4

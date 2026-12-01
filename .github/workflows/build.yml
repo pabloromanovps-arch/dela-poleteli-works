@@ -1,0 +1,47 @@
+# Сборка презентации по заявке с сайта: задача «КП: …» от владельца репозитория → PDF + PPTX в Releases.
+# Секреты: BOOMSTREAM_API_KEY, PRICING_YAML (прайс для «КП с ценами», формат catalog/pricing.yaml).
+name: Сборка презентации
+on:
+  issues: {types: [opened]}
+permissions: {contents: write, issues: write}
+jobs:
+  build:
+    if: startsWith(github.event.issue.title, 'КП:') && github.event.issue.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg poppler-utils
+      - run: pip install -q pyyaml pillow python-pptx playwright && python -m playwright install --with-deps chromium
+      - name: Заявка из задачи
+        run: |
+          python - <<'PY'
+          import json, os, re
+          body = json.load(open(os.environ["GITHUB_EVENT_PATH"]))["issue"]["body"] or ""
+          m = re.search(r"```json\s*(\{.*?\})\s*```", body, re.S)
+          if not m:
+              raise SystemExit("В задаче нет блока ```json с заявкой")
+          json.dump(json.loads(m.group(1)), open("request.json", "w"), ensure_ascii=False)
+          PY
+      - name: Сборка
+        env:
+          BOOMSTREAM_API_KEY: ${{ secrets.BOOMSTREAM_API_KEY }}
+          PRICING_YAML: ${{ secrets.PRICING_YAML }}
+        run: python tools/portfolio/build_request.py request.json --out out | tee result.json
+      - name: Публикация в Releases
+        run: |
+          NAME=$(python -c "import json;print(json.load(open('request.json'))['name'])")
+          PDF=$(python -c "import json;print(json.load(open('result.json'))['pdf'])")
+          PPTX=$(python -c "import json;print(json.load(open('result.json'))['pptx'])")
+          gh release create "kp-$ISSUE" "$PDF" "$PPTX" --title "$NAME" --notes "Собрано по заявке #$ISSUE"
+          URL=$(gh release view "kp-$ISSUE" --json url -q .url)
+          gh issue comment "$ISSUE" --body "Готово: $URL (PDF и PPTX). Ссылки появятся и на сайте в «Моих презентациях»."
+          gh issue close "$ISSUE"
+      - name: Ошибка
+        if: failure()
+        run: |
+          gh issue comment "$ISSUE" --body "Не собралось. Причина — в логе: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Частые случаи: нет прайса (секрет PRICING_YAML) или логотипа (brands/studio)."

@@ -1,0 +1,333 @@
+<title>{{TITLE}}</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family={{FONT_URL}}&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: монтажный лист для отбора
+   IDEA лайтбокс монтажёра — плитки кадров, на каждой отметка «да/нет/?»
+   PICTURE сама сетка превью, отмеченные плитки подсвечены
+   COLOUR графит монтажной, белый текст, зелёный «да», красный «нет», жёлтый «?»
+   TYPE Geist 600 + Geist
+   LAYOUT заголовок и фильтры сверху, сетка плиток по папкам, липкая панель «Отправить» внизу; телефон — 1–2 колонки */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#121314);--card:light-dark(#fff,#1c1d1f);--ink:light-dark(#141414,#f1f1ef);--mute:light-dark(#62625e,#9a9a96);--line:light-dark(#dcdcd7,#2c2d30);--yes:#1fa45a;--no:#d6453d;--may:#d9a514;--acc:light-dark(#141414,#f1f1ef)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/*BRAND*/
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 {{FONT}},system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:1400px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{padding-block:28px 12px}
+h1{font-weight:600;font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
+.lead{color:var(--mute);margin:0;max-width:70ch}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:14px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:3;border-bottom:1px solid var(--line)}
+.tools select,.tools input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.tools input{flex:1 1 200px}
+.chip{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+section{padding-block:22px 6px}
+h2{font-size:20px;font-weight:600;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mute);font-size:13px;margin:0 0 12px}
+.warn{color:var(--no)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s}
+.card[data-s=yes]{border-color:var(--yes);box-shadow:0 0 0 2px var(--yes) inset}
+.card[data-s=no]{opacity:.55}
+.card[data-s=may]{border-color:var(--may)}
+.thumb{position:relative;aspect-ratio:16/9;background:#0b0b0c;display:block}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;padding:2px 7px;border-radius:5px;font-variant-numeric:tabular-nums}
+.badge.r{left:auto;right:8px}
+.meta{padding:10px 12px 8px;flex:1}
+.t{font-weight:500;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.m{color:var(--mute);font-size:13px;margin-top:4px}
+.m a{color:inherit}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+.seg button{font:inherit;font-size:14px;border:0;background:none;color:var(--ink);padding:11px 0;min-height:44px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.seg button[aria-pressed=true].y{background:var(--yes);color:#fff}
+.seg button[aria-pressed=true].n{background:var(--no);color:#fff}
+.seg button[aria-pressed=true].q{background:var(--may);color:#141414}
+.thumb .spr{position:absolute;inset:0;background-repeat:no-repeat;background-color:#0b0b0c}
+.fbtn{font:inherit;font-size:12px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:6px;padding:3px 8px;cursor:pointer;margin-left:6px}
+.fbtn[data-set=true]{border-color:var(--yes);color:var(--yes)}
+.req{display:grid;gap:14px}
+.req label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute)}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opts button{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:10px 14px;cursor:pointer;min-height:44px}
+.opts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#reqs{padding-block:18px 0}
+#reqs[hidden]{display:none}
+.rq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.rq .m{color:var(--mute);font-size:13px}
+.rq .lk{display:flex;gap:8px;flex-wrap:wrap}
+.rq .lk a{color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 10px;text-decoration:none;font-size:14px}
+.rq .s{font-size:13px;white-space:nowrap}
+.fm{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.fm[hidden]{display:none}
+.fbox{background:var(--card);color:var(--ink);border-radius:12px;max-width:1100px;width:100%;max-height:92vh;overflow:auto;padding:18px}
+.fhead{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.fhead b{font-size:17px;overflow-wrap:anywhere}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.fcell{aspect-ratio:16/9;border:2px solid transparent;border-radius:6px;cursor:pointer;background-repeat:no-repeat;background-color:#0b0b0c;padding:0}
+.fcell:hover{border-color:var(--mute)}
+.fcell[aria-pressed=true]{border-color:var(--yes);box-shadow:0 0 0 2px var(--yes)}
+.bar{position:sticky;bottom:0;z-index:4;background:var(--card);border-top:1px solid var(--line);margin-top:28px;padding-bottom:env(safe-area-inset-bottom,0px)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-block:12px}
+.cnt{display:flex;gap:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cnt b{font-weight:600}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.bar textarea{flex:1 1 260px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink);resize:vertical;min-height:42px;height:42px}
+.send{font:inherit;font-weight:600;background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:11px 22px;min-height:44px;cursor:pointer}
+.send:disabled{opacity:.5;cursor:default}
+.ghost{font:inherit;background:none;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer}
+.status{font-size:13px;color:var(--mute);flex-basis:100%}
+.empty{color:var(--mute);padding:30px 0}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.meta{padding:8px}.t{font-size:14px}.seg button{font-size:13px}.chip{padding:6px 10px}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+
+<header class="wrap">
+  <h1>{{TITLE}}</h1>
+  <p class="lead">{{LEAD}}</p>
+</header>
+
+<div class="tools wrap" role="toolbar" aria-label="Фильтры">
+  <input id="q" type="search" placeholder="Поиск по названию" aria-label="Поиск">
+  <select id="folder" aria-label="Папка"><option value="">Все папки</option></select>
+  <button class="chip" data-f="all" aria-pressed="true">Все</button>
+  <button class="chip" data-f="none" aria-pressed="false">Без отметки</button>
+  <button class="chip" data-f="yes" aria-pressed="false">Да</button>
+  <button class="chip" data-f="may" aria-pressed="false">?</button>
+  <button class="chip" data-f="no" aria-pressed="false">Нет</button>
+</div>
+
+<section class="wrap" id="reqs" hidden><h2>Мои презентации</h2><div id="rqlist"></div></section>
+
+<main class="wrap" id="list"><p class="empty">Загружаю список…</p></main>
+
+<div class="bar">
+  <div class="wrap">
+    <div class="cnt" aria-live="polite">
+      <span><i class="dot" style="background:var(--yes)"></i>да <b id="cy">0</b></span>
+      <span><i class="dot" style="background:var(--may)"></i>? <b id="cq">0</b></span>
+      <span><i class="dot" style="background:var(--no)"></i>нет <b id="cn">0</b></span>
+      <span>без отметки <b id="c0">0</b></span>
+    </div>
+    <textarea id="note" placeholder="Комментарий для меня (необязательно)" aria-label="Комментарий"></textarea>
+    <button class="ghost" id="dl" type="button">Скачать выбор</button>
+    <button class="send" id="send" disabled>Отправить</button>
+    <div class="status" id="st">Подключаюсь к хранилищу…</div>
+  </div>
+</div>
+
+<div class="fm" id="rm" hidden role="dialog" aria-modal="true" aria-label="Собрать презентацию">
+  <div class="fbox" style="max-width:640px">
+    <div class="fhead"><b>Собрать презентацию из отмеченных «да»: <span id="rn">0</span></b><button class="ghost" id="rclose" type="button">Закрыть</button></div>
+    <div class="req">
+      <label>Название (вид контента)<input id="rname" list="rnames" placeholder="Например: Отчётные ролики" style="font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></label>
+      <datalist id="rnames"><option value="Отчётные ролики"><option value="Презентационные фильмы о компании"><option value="Рилсы"><option value="ИИ-видео"><option value="Контент для экранов мероприятий"></datalist>
+      <label>Что собрать<div class="opts" data-k="mode"><button type="button" data-v="works" aria-pressed="true">Презентация работ</button><button type="button" data-v="prices" aria-pressed="false">КП с ценами</button></div></label>
+      <label>Подпись на страницах<div class="opts" data-k="sign"><button type="button" data-v="tg" aria-pressed="true">Telegram</button><button type="button" data-v="logo" aria-pressed="false">Мой логотип</button><button type="button" data-v="both" aria-pressed="false">Логотип и Telegram</button></div></label>
+      <label>Оформление<div class="opts" data-k="theme"><button type="button" data-v="multiview" aria-pressed="true">Мультивьюер</button><button type="button" data-v="rider" aria-pressed="false">Тех-райдер</button><button type="button" data-v="poster" aria-pressed="false">Афиша</button></div></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="send" id="rgo" type="button">Отправить на сборку</button><span id="rst" style="font-size:13px;color:var(--mute)"></span></div>
+      <button class="ghost" id="rclear" type="button" hidden>Снять все «да» и отметить следующую подборку</button>
+    </div>
+  </div>
+</div>
+
+<div class="fm" id="fm" hidden role="dialog" aria-modal="true" aria-label="Выбор кадра">
+  <div class="fbox">
+    <div class="fhead"><b id="ft"></b><span><button class="ghost" id="freset" type="button">Постер Boomstream</button> <button class="ghost" id="fclose" type="button">Закрыть</button></span></div>
+    <div class="fgrid" id="fg"></div>
+  </div>
+</div>
+
+<script type="application/json" id="catalog-data">/*CATALOG*/</script>
+<script>
+{
+/*GH*/
+if(typeof GH==='undefined')var GH=null;
+const REFS=/реф/i;
+const FN={'/':'Корень (без папки)'};
+let items=[],sel={},frames={},note='',filt='all',db=null,docRef=null,saveT=null,sentAt=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dur=d=>`${Math.floor(d/60)}:${String(d%60).padStart(2,'0')}`;
+const kind={wide:'ультраширокий',vert:'вертикаль',hor:'горизонт'};
+const okCode=c=>/^[A-Za-z0-9_-]{1,40}$/.test(c);
+
+function counts(){
+  let y=0,q=0,n=0;
+  for(const it of items){const s=sel[it.c];if(s==='yes')y++;else if(s==='may')q++;else if(s==='no')n++;}
+  $('cy').textContent=y;$('cq').textContent=q;$('cn').textContent=n;$('c0').textContent=items.length-y-q-n;
+}
+function card(it){
+  const s=sel[it.c]||'';
+  const fi=frames[it.c];
+  const img=!okCode(it.c)?'':(fi!=null&&it.n)?`<span class="spr" style="${sprStyle(it,fi)}"></span>`:`<img loading="lazy" src="posters/${it.c}.jpg" alt="">`;
+  const href=/^https:\/\//.test(it.p)?esc(it.p):'#';
+  return `<article class="card" data-c="${esc(it.c)}" data-s="${s}">
+    <a class="thumb" href="${href}" target="_blank" rel="noopener" title="Открыть в плеере">${img}<span class="badge">${dur(it.d)}</span><span class="badge r">${it.w}×${it.h}</span></a>
+    <div class="meta"><div class="t">${esc(it.t)}</div><div class="m">${kind[it.k]||''} · ${esc(it.at)} · <a href="${href}" target="_blank" rel="noopener">смотреть</a>${it.n?`<button class="fbtn" type="button" data-set="${fi!=null}">${fi!=null?'Кадр ✓':'Кадр'}</button>`:''}</div></div>
+    <div class="seg" role="group" aria-label="Решение">
+      <button class="y" data-v="yes" aria-pressed="${s==='yes'}">Да</button>
+      <button class="q" data-v="may" aria-pressed="${s==='may'}">?</button>
+      <button class="n" data-v="no" aria-pressed="${s==='no'}">Нет</button>
+    </div></article>`;
+}
+function sprStyle(it,i){const n=it.n||1;return `background-image:url('frames/${it.c}.jpg');background-size:${n*100}% 100%;background-position:${n>1?i/(n-1)*100:0}% 0`}
+let fcode=null;
+function openFrames(c){
+  const it=items.find(x=>x.c===c);if(!it)return;fcode=c;
+  $('ft').textContent=it.t;
+  $('fg').innerHTML=Array.from({length:it.n},(_,i)=>`<button class="fcell" type="button" data-i="${i}" aria-pressed="${frames[c]===i}" style="${sprStyle(it,i)}" aria-label="Кадр ${i+1}"></button>`).join('');
+  $('fm').hidden=false;
+}
+function closeFrames(){$('fm').hidden=true;fcode=null}
+function render(){
+  const q=$('q').value.trim().toLowerCase(),fo=$('folder').value;
+  const vis=items.filter(it=>(!fo||it.f===fo)&&(!q||it.t.toLowerCase().includes(q))&&(filt==='all'||(filt==='none'?!sel[it.c]:sel[it.c]===filt)));
+  const groups={};for(const it of vis)(groups[it.f]??=[]).push(it);
+  const keys=Object.keys(groups).sort((a,b)=>(a==='/')?-1:(b==='/')?1:a.localeCompare(b,'ru'));
+  $('list').innerHTML=keys.length?keys.map(k=>`<section><h2>${esc(FN[k]||k.replace(/^\//,''))}</h2>
+    <p class="sub">${groups[k].length} видео${REFS.test(k)?' · <span class="warn">похоже на чужие референсы — не наши работы</span>':''}</p>
+    <div class="grid">${groups[k].map(card).join('')}</div></section>`).join(''):'<p class="empty">Ничего не найдено.</p>';
+  counts();
+}
+function save(){
+  clearTimeout(saveT);
+  saveT=setTimeout(async()=>{
+    const doc={choices:sel,frames,note,updatedAt:new Date().toISOString(),submittedAt:sentAt};
+    if(!docRef){lsSet(doc);$('st').textContent='Сохранено в этом браузере. Чтобы передать выбор, нажмите «Скачать выбор».';return;}
+    try{await docRef.set(doc);$('st').textContent='Черновик сохранён.';}
+    catch(e){$('st').textContent='Не удалось сохранить: '+(e&&e.code||'ошибка');}
+  },700);
+}
+// локальный режим (файл открыт в браузере, не в claude.ai): выбор живёт в localStorage
+const LSK='picker:'+location.pathname+':'+document.title;
+function lsGet(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}catch(e){return null}}
+function lsSet(v){try{localStorage.setItem(LSK,JSON.stringify(v))}catch(e){}}
+function applyDoc(v){
+  if(!v||typeof v.choices!=='object')return;
+  for(const [k,x] of Object.entries(v.choices))if(['yes','no','may'].includes(x))sel[k]=x;
+  if(v.frames&&typeof v.frames==='object')for(const [k,x] of Object.entries(v.frames))if(Number.isInteger(x)&&x>=0&&x<40)frames[k]=x;
+  note=typeof v.note==='string'?v.note:'';$('note').value=note;sentAt=v.submittedAt||null;render();
+}
+$('dl').addEventListener('click',async()=>{
+  const byCode=Object.fromEntries(items.map(i=>[i.c,i]));
+  const out={title:document.title,exportedAt:new Date().toISOString(),note,choices:sel,frames,
+    yes:items.filter(i=>sel[i.c]==='yes').map(i=>({code:i.c,title:i.t,folder:i.f,player:i.p}))};
+  const data=JSON.stringify(out,null,1),done='Файл selection.json скачан ('+out.yes.length+' «да»). Положите его в проект или пришлите мне.';
+  const dls=window.claude?.use?await window.claude.use('downloads'):null;
+  if(dls){
+    try{await dls.save({filename:'selection.json',data});$('st').textContent=done;}
+    catch(e){$('st').textContent='Файл не сохранён ('+(e&&e.code||'отменено')+').';}
+    return;
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  a.download='selection.json';document.body.appendChild(a);a.click();a.remove();
+  $('st').textContent=done;
+});
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('.seg button');if(!b)return;
+  const c=b.closest('.card').dataset.c,v=b.dataset.v;
+  if(sel[c]===v)delete sel[c];else sel[c]=v;
+  const cd=b.closest('.card');cd.dataset.s=sel[c]||'';
+  cd.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===sel[c])));
+  counts();save();
+});
+document.querySelectorAll('.chip').forEach(ch=>ch.addEventListener('click',()=>{
+  filt=ch.dataset.f;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===ch)));render();
+}));
+$('q').addEventListener('input',render);$('folder').addEventListener('change',render);
+$('note').addEventListener('input',()=>{note=$('note').value;save();});
+$('send').addEventListener('click',async()=>{
+  if(!docRef){sentAt=new Date().toISOString();lsSet({choices:sel,frames,note,updatedAt:sentAt,submittedAt:sentAt});if(GH)openReq();else $('dl').click();return;}
+  $('send').disabled=true;sentAt=new Date().toISOString();clearTimeout(saveT);
+  try{
+    await docRef.set({choices:sel,frames,note,updatedAt:sentAt,submittedAt:sentAt});
+    $('st').textContent=`Отметки сохранены ${new Date(sentAt).toLocaleString('ru-RU')}.`;
+    openReq();
+  }catch(e){$('st').textContent='Не отправилось: '+(e&&e.code||'ошибка')+'. Попробуйте ещё раз.';sentAt=null;}
+  $('send').disabled=false;
+});
+
+$('list').addEventListener('click',e=>{const b=e.target.closest('.fbtn');if(b)openFrames(b.closest('.card').dataset.c)});
+$('fg').addEventListener('click',e=>{const b=e.target.closest('.fcell');if(!b||!fcode)return;frames[fcode]=+b.dataset.i;closeFrames();render();save()});
+$('freset').addEventListener('click',()=>{if(fcode){delete frames[fcode];closeFrames();render();save()}});
+$('fclose').addEventListener('click',closeFrames);
+$('fm').addEventListener('click',e=>{if(e.target.id==='fm')closeFrames()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fm').hidden)closeFrames()});
+let reqOpt={mode:'works',sign:'tg',theme:'multiview'};
+function yesCodes(){return items.filter(it=>sel[it.c]==='yes').map(it=>it.c)}
+function openReq(){if(!db&&!GH)return;$('rn').textContent=yesCodes().length;$('rst').textContent='';$('rclear').hidden=true;$('rm').hidden=false}
+document.querySelectorAll('#rm .opts').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  reqOpt[g.dataset.k]=b.dataset.v;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
+$('rclose').addEventListener('click',()=>{$('rm').hidden=true});
+$('rm').addEventListener('click',e=>{if(e.target.id==='rm')$('rm').hidden=true});
+$('rgo').addEventListener('click',async()=>{
+  const codes=yesCodes(),name=$('rname').value.trim();
+  if(!codes.length){$('rst').textContent='Нет отметок «да».';return}
+  if(!name){$('rst').textContent='Введите название.';$('rname').focus();return}
+  $('rgo').disabled=true;
+  const id=new Date().toISOString().replace(/[-:T.Z]/g,'').slice(0,14)+Math.random().toString(36).slice(2,5);
+  const fr={};codes.forEach(c=>{if(frames[c]!=null)fr[c]=frames[c]});
+  if(GH){ // сайт на GitHub Pages: заявка = задача в репозитории, её собирает робот GitHub Actions
+    const req={name,codes,frames:fr,mode:reqOpt.mode,sign:reqOpt.sign,theme:reqOpt.theme,note};
+    const url=`https://github.com/${GH}/issues/new?labels=kp&title=${encodeURIComponent('КП: '+name)}&body=${encodeURIComponent('Заявка на презентацию со страницы отбора. Нажмите «Create» / «Submit new issue».\n\n```json\n'+JSON.stringify(req)+'\n```')}`;
+    const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+    $('rst').textContent='Открылся GitHub с готовой заявкой — нажмите «Create». Через 3–5 минут презентация появится в «Моих презентациях».';
+    $('rclear').hidden=false;$('rgo').disabled=false;return}
+  try{await db.doc('requests/'+id).set({name,codes,frames:fr,mode:reqOpt.mode,sign:reqOpt.sign,theme:reqOpt.theme,note,status:'new',createdAt:new Date().toISOString()});
+    $('rst').textContent='Заявка отправлена. Презентация появится в списке «Мои презентации».';$('rclear').hidden=false}
+  catch(e){$('rst').textContent='Не отправилось: '+(e&&e.code||'ошибка')}
+  $('rgo').disabled=false});
+$('rclear').addEventListener('click',()=>{for(const k of Object.keys(sel))if(sel[k]==='yes')delete sel[k];$('rm').hidden=true;render();save()});
+const ST={new:'в очереди',work:'собирается',done:'готово',error:'ошибка'};
+const MODE={works:'работы',prices:'КП с ценами'};
+const safeUrl=u=>(typeof u==='string'&&(/^https:\/\//.test(u)||/^\/_blob\//.test(u)))?u:'';
+function renderReqs(docs){
+  $('reqs').hidden=!docs.length;
+  $('rqlist').innerHTML=docs.map(d=>{const v=d.data()||{};const pdf=safeUrl(v.pdf),pptx=safeUrl(v.pptx);
+    return `<div class="rq"><div><b>${esc(v.name)}</b><div class="m">${(v.codes||[]).length?(v.codes.length+' работ, '):''}${esc(MODE[v.mode]?MODE[v.mode]+', ':'')}${esc(v.createdAt?new Date(v.createdAt).toLocaleString('ru-RU'):'')}${v.error?', '+esc(v.error):''}</div></div>
+      <div class="lk"><span class="s">${esc(ST[v.status]||v.status||'')}</span>${pdf?`<a href="${esc(pdf)}" target="_blank" rel="noopener">PDF</a>`:''}${pptx?`<a href="${esc(pptx)}" target="_blank" rel="noopener">PPTX</a>`:''}</div></div>`}).join('');
+}
+async function loadGh(){ // готовые презентации — Releases, в работе — открытые задачи с меткой kp
+  try{
+    const [rel,iss]=await Promise.all([fetch(`https://api.github.com/repos/${GH}/releases?per_page=30`).then(r=>r.json()),
+      fetch(`https://api.github.com/repos/${GH}/issues?labels=kp&state=open&per_page=30`).then(r=>r.json())]);
+    const docs=[];
+    (Array.isArray(iss)?iss:[]).forEach(i=>docs.push({data:()=>({name:(i.title||'').replace(/^КП:\s*/,''),status:'work',createdAt:i.created_at,codes:[]})}));
+    (Array.isArray(rel)?rel:[]).forEach(r=>{const as=r.assets||[];const f=ext=>(as.find(x=>x.name.toLowerCase().endsWith(ext))||{}).browser_download_url;
+      docs.push({data:()=>({name:r.name||r.tag_name,status:'done',createdAt:r.published_at,codes:[],pdf:f('.pdf'),pptx:f('.pptx')})})});
+    renderReqs(docs);
+  }catch(e){}
+}
+if(GH){loadGh();setInterval(loadGh,60000)}
+const inl=document.getElementById('catalog-data');
+(inl&&inl.textContent.trim()?Promise.resolve(JSON.parse(inl.textContent)):fetch('catalog.json').then(r=>r.json())).then(d=>{
+  items=d;
+  const fs=[...new Set(d.map(x=>x.f))].sort((a,b)=>(a==='/')?-1:(b==='/')?1:a.localeCompare(b,'ru'));
+  const opt=$('folder');
+  for(const f of fs){const o=document.createElement('option');o.value=f;o.textContent=(FN[f]||f.replace(/^\//,''))+' ('+d.filter(x=>x.f===f).length+')';opt.appendChild(o);}
+  render();
+}).catch(()=>{$('list').innerHTML='<p class="empty">Не удалось загрузить список роликов.</p>';});
+
+(async()=>{
+  const t=setTimeout(()=>{if(!docRef)$('st').textContent='Хранилище не ответило: отметки не сохранятся. Обновите страницу.';},10000);
+  try{
+    db=window.claude?.use?await window.claude.use('db'):null;
+    if(!db){
+      clearTimeout(t);applyDoc(lsGet());$('send').disabled=false;$('send').textContent='Скачать и отправить';
+      $('st').textContent='Локальный режим: отметки сохраняются в этом браузере, итог — кнопкой «Скачать выбор».';return;
+    }
+    docRef=db.doc('selection/main');
+    try{db.collection('requests').orderBy('createdAt','desc').limit(30).onSnapshot(s=>renderReqs(s.docs),()=>{})}catch(e){}
+    const snap=await docRef.get();clearTimeout(t);
+    applyDoc(snap&&(snap.data?snap.data():snap));
+    $('send').disabled=false;
+    $('st').textContent=sentAt?`Последняя отправка: ${new Date(sentAt).toLocaleString('ru-RU')}.`:'Отметки сохраняются автоматически.';
+  }catch(e){clearTimeout(t);$('st').textContent='Ошибка хранилища: '+(e&&e.code||e);}
+})();
+}
+</script>
