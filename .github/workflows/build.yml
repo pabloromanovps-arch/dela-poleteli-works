@@ -39,9 +39,10 @@ jobs:
           NAME=$(python -c "import json;print(json.load(open('request.json'))['name'])")
           PDF=$(python -c "import json;print(json.load(open('result.json'))['pdf'])")
           PPTX=$(python -c "import json;print(json.load(open('result.json'))['pptx'])")
-          gh release create "kp-$ISSUE" "$PDF" "$PPTX" --title "$NAME" --notes "Собрано по заявке #$ISSUE"
+          PACK=$(python -c "import json;print(json.load(open('result.json'))['pack'])")
+          gh release create "kp-$ISSUE" "$PDF" "$PPTX" "$PACK" --title "$NAME" --notes "Собрано по заявке #$ISSUE. PDF — для клиента, PPTX — редактировать, zip «для ИИ» — оформить под стиль клиента (бриф внутри)."
           URL=$(gh release view "kp-$ISSUE" --json url -q .url)
-          gh issue comment "$ISSUE" --body "Готово: $URL (PDF и PPTX). Ссылки появятся и на сайте в «Моих презентациях»."
+          gh issue comment "$ISSUE" --body "Готово: $URL (PDF, PPTX и пакет для ИИ). Ссылки появятся и на сайте в «Моих презентациях»."
           gh issue close "$ISSUE"
       - name: Ошибка
         if: failure()

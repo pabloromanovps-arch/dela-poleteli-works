@@ -11,7 +11,7 @@ mode=prices добавляет страницу «Стоимость» из cata
 sign=logo|both — логотип студии из brands/studio/brand.yaml (logos.primary.png или .file).
 Выводит JSON: {pdf, pptx, preview, folder}.
 """
-import argparse, json, os, re, sys, time
+import argparse, json, os, re, sys, time, zipfile
 
 import yaml
 
@@ -101,7 +101,67 @@ def build_request(req, out_root):
         spec["logo"] = os.path.relpath(studio_logo(), od)
     json.dump(dict(request=req, spec=spec), open(os.path.join(od, "request.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     r = multiview.build(spec, od, os.path.join(od, slug))
-    return dict(pdf=r["pdf"], pptx=r["pptx"], preview=r["preview"], folder=od, pages=r["pages"], engine=r["pdf_engine"])
+    pack = design_pack(req, codes, lib, works, od, slug, item)
+    return dict(pdf=r["pdf"], pptx=r["pptx"], pack=pack, preview=r["preview"], folder=od, pages=r["pages"],
+                engine=r["pdf_engine"])
+
+
+BRIEF = """# Бриф: оформить подборку «{name}» в стиле клиента
+
+Это подборка работ студии «Дела полетели» ({n} работ, вид: {mode}). Задача — сверстать её как презентацию
+в фирменном стиле клиента. Брендбук клиента приложу отдельно.
+
+## Что сохранить обязательно
+- Каждая работа — кликабельная ссылка на ролик (колонка «Ролик» в works.md). Ссылки не терять и не менять.
+- Обложки — только из папки covers/ (кадры из самих роликов). Не перерисовывать, не генерировать, не добавлять фильтры.
+- Названия и форматы экранов — как в works.md (можно сокращать, нельзя выдумывать факты, клиентов и цифры).
+- Подпись студии на каждой странице: {contact}.
+
+## Стиль клиента
+- Цвета, шрифты, логотип, сетку — только из брендбука клиента; для каждого решения коротко записать, почему так.
+- Один запоминающийся приём на всю презентацию, остальное — тихо и дисциплинированно.
+
+## Чего не делать (признаки «нейрослопа»)
+- градиентные «технологичные» фоны, частицы, свечения, блики, стоковые иконки и 3D-фигуры;
+- одинаковые карточки с тенями и скруглениями, капсовые надписи-«эйбролы» над каждым заголовком;
+- строки через точку «A · B · C», нумерация 01/02/03 без смысла, выделение одного слова цветом;
+- мелкий текст на пустом фоне, плотные абзацы — показываем кадры, текста минимум.
+
+## Структура (можно улучшить)
+Обложка с названием подборки → работы по разделам (кадр крупно + название + формат экрана, кадр — ссылка) →
+{tail}контакт.
+"""
+
+
+def design_pack(req, codes, lib, works, od, slug, item):
+    """Пакет для ИИ: обложки в полном размере, works.md/json со ссылками, бриф против нейрослопа → zip."""
+    rows = []
+    for i, c in enumerate(codes, 1):
+        it, r, w = item(c), lib[c], works.get(c) or {}
+        rows.append(dict(n=i, code=c, title=it["title"], format=it["fmt"], duration_s=r.get("d"),
+                         description=w.get("description", ""), client=w.get("client", ""),
+                         player=r.get("p") or "", mp4=r.get("mp4") or "", cover=f"covers/{i:02d}_{c}.jpg"))
+    md = ["# Работы: " + (req.get("name") or ""), "",
+          "| № | Работа | Клиент | Формат | Описание | Ролик | MP4 | Обложка |", "|---|---|---|---|---|---|---|---|"]
+    for x in rows:
+        cell = lambda s: str(s or "").replace("|", "/").replace("\n", " ")
+        md.append(f"| {x['n']} | {cell(x['title'])} | {cell(x['client'])} | {x['format']} | {cell(x['description'])} | "
+                  f"{x['player']} | {x['mp4']} | {x['cover']} |")
+    contact = CONTACT if req.get("sign", "tg") in ("tg", "both") else "логотип студии"
+    brief = BRIEF.format(name=req.get("name") or "", n=len(rows), contact=contact,
+                         mode="КП с ценами" if req.get("mode") == "prices" else "презентация работ",
+                         tail="страница «Стоимость» (цены — из PDF студии, не менять) → " if req.get("mode") == "prices" else "")
+    zpath = os.path.join(od, slug + "_для_ИИ.zip")
+    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("brief.md", brief)
+        z.writestr("works.md", "\n".join(md) + "\n")
+        z.writestr("works.json", json.dumps(rows, ensure_ascii=False, indent=1))
+        for x in rows:
+            z.write(os.path.join(od, "img", x["code"] + ".jpg"), x["cover"])
+        pdf = os.path.join(od, slug + ".pdf")
+        if os.path.exists(pdf):
+            z.write(pdf, "studio_version.pdf")
+    return zpath
 
 
 def main():

@@ -54,7 +54,9 @@ def walk(code=None, path=""):
             rows.append(dict(c=m["Code"], t=m.get("Title") or "", f=path or "/", w=m.get("Width") or 0,
                              h=m.get("Height") or 0, d=m.get("Duration") or 0, p=m.get("PlayerLink") or "",
                              at=(m.get("CreatedAt") or "")[:10], poster=(m.get("Poster") or {}).get("Url"),
-                             shots=[s["Url"] for s in (m.get("Screenshots") or []) if s.get("Url")]))
+                             shots=[s["Url"] for s in (m.get("Screenshots") or []) if s.get("Url")],
+                             mp4=max(((int(x.get("Height") or 0), x.get("PseudoMP4")) for x in (m.get("Transcodes") or [])
+                                      if x.get("Status") == "Done" and x.get("PseudoMP4")), default=(0, ""))[1]))
         for f in folders:
             rows += walk(f["code"], path + "/" + f["title"])
         off += 100

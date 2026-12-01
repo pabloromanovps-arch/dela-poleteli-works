@@ -288,9 +288,9 @@ const MODE={works:'работы',prices:'КП с ценами'};
 const safeUrl=u=>(typeof u==='string'&&(/^https:\/\//.test(u)||/^\/_blob\//.test(u)))?u:'';
 function renderReqs(docs){
   $('reqs').hidden=!docs.length;
-  $('rqlist').innerHTML=docs.map(d=>{const v=d.data()||{};const pdf=safeUrl(v.pdf),pptx=safeUrl(v.pptx);
+  $('rqlist').innerHTML=docs.map(d=>{const v=d.data()||{};const pdf=safeUrl(v.pdf),pptx=safeUrl(v.pptx),pack=safeUrl(v.pack);
     return `<div class="rq"><div><b>${esc(v.name)}</b><div class="m">${(v.codes||[]).length?(v.codes.length+' работ, '):''}${esc(MODE[v.mode]?MODE[v.mode]+', ':'')}${esc(v.createdAt?new Date(v.createdAt).toLocaleString('ru-RU'):'')}${v.error?', '+esc(v.error):''}</div></div>
-      <div class="lk"><span class="s">${esc(ST[v.status]||v.status||'')}</span>${pdf?`<a href="${esc(pdf)}" target="_blank" rel="noopener">PDF</a>`:''}${pptx?`<a href="${esc(pptx)}" target="_blank" rel="noopener">PPTX</a>`:''}</div></div>`}).join('');
+      <div class="lk"><span class="s">${esc(ST[v.status]||v.status||'')}</span>${pdf?`<a href="${esc(pdf)}" target="_blank" rel="noopener">PDF</a>`:''}${pptx?`<a href="${esc(pptx)}" target="_blank" rel="noopener">PPTX</a>`:''}${pack?`<a href="${esc(pack)}" target="_blank" rel="noopener">Для ИИ (zip)</a>`:''}</div></div>`}).join('');
 }
 async function loadGh(){ // готовые презентации — Releases, в работе — открытые задачи с меткой kp
   try{
@@ -299,7 +299,7 @@ async function loadGh(){ // готовые презентации — Releases, 
     const docs=[];
     (Array.isArray(iss)?iss:[]).forEach(i=>docs.push({data:()=>({name:(i.title||'').replace(/^КП:\s*/,''),status:'work',createdAt:i.created_at,codes:[]})}));
     (Array.isArray(rel)?rel:[]).forEach(r=>{const as=r.assets||[];const f=ext=>(as.find(x=>x.name.toLowerCase().endsWith(ext))||{}).browser_download_url;
-      docs.push({data:()=>({name:r.name||r.tag_name,status:'done',createdAt:r.published_at,codes:[],pdf:f('.pdf'),pptx:f('.pptx')})})});
+      docs.push({data:()=>({name:r.name||r.tag_name,status:'done',createdAt:r.published_at,codes:[],pdf:f('.pdf'),pptx:f('.pptx'),pack:f('.zip')})})});
     renderReqs(docs);
   }catch(e){}
 }
